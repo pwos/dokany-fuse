@@ -1,0 +1,21 @@
+diff --git a/dokan_fuse/src/fusemain.cpp b/dokan_fuse/src/fusemain.cpp
+index a5229c1..a616254 100644
+--- a/dokan_fuse/src/fusemain.cpp
++++ b/dokan_fuse/src/fusemain.cpp
+@@ -753,8 +753,15 @@ int impl_fuse_context::move_file(LPCWSTR file_name, LPCWSTR new_file_name,
+   std::string name = unixify(wchar_to_utf8_cstr(file_name));
+   std::string new_name = unixify(wchar_to_utf8_cstr(new_file_name));
+ 
++  // dokany-fuse, 2026-11-29: if the names differ only in case, the "target"
++  // that getattr finds is the renamed entry itself, so the checks below are
++  // skipped. This assumes a case-insensitive file system.
++  bool same_entry =
++      CompareStringOrdinal(file_name, -1, new_file_name, -1, TRUE) ==
++      CSTR_EQUAL;
++
+   struct FUSE_STAT stbuf = {0};
+-  int target = ops_.getattr(new_name.c_str(), &stbuf);
++  int target = same_entry ? -ENOENT : ops_.getattr(new_name.c_str(), &stbuf);
+   if (target != -ENOENT) {
+     if (!replace_existing)
+       return -EEXIST;

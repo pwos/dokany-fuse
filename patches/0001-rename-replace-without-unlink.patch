@@ -1,0 +1,36 @@
+diff --git a/dokan_fuse/src/fusemain.cpp b/dokan_fuse/src/fusemain.cpp
+index b5e245d..a5229c1 100644
+--- a/dokan_fuse/src/fusemain.cpp
++++ b/dokan_fuse/src/fusemain.cpp
+@@ -754,22 +754,20 @@ int impl_fuse_context::move_file(LPCWSTR file_name, LPCWSTR new_file_name,
+   std::string new_name = unixify(wchar_to_utf8_cstr(new_file_name));
+ 
+   struct FUSE_STAT stbuf = {0};
+-  if (ops_.getattr(new_name.c_str(), &stbuf) != -ENOENT) {
++  int target = ops_.getattr(new_name.c_str(), &stbuf);
++  if (target != -ENOENT) {
+     if (!replace_existing)
+       return -EEXIST;
+ 
+-    // Cannot delete directory
++    // dokany-fuse, 2026-11-29: the existing target is no longer unlinked here,
++    // rename() replaces it (as FUSE requires), so a failed rename keeps it.
++    // Without knowing what the target is, it is not replaced.
++    if (target < 0)
++      return target;
++
++    // Cannot replace a directory
+     if ((stbuf.st_mode & S_IFDIR) != 0)
+       return -EISDIR;
+-    if (!ops_.unlink)
+-      return -EINVAL;
+-    CHECKED(ops_.unlink(new_name.c_str()));
+-  }
+-
+-  // this can happen cause DeleteFile in Windows can return success even if
+-  // file is still in the file system
+-  if (ops_.getattr(new_name.c_str(), &stbuf) != -ENOENT) {
+-    return -EEXIST;
+   }
+ 
+   CHECKED(ops_.rename(name.c_str(), new_name.c_str()));
