@@ -1,0 +1,2 @@
+# Upstream uses LF. Git must not convert line endings in patches, otherwise they may stop applying.
+*.patch -text

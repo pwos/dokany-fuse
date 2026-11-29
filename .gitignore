@@ -1,0 +1,8 @@
+# Upstream source cloned by build.ps1
+/cloned/
+/cloned.tmp/
+
+# Build results
+/build/
+/out/
+/dist/
